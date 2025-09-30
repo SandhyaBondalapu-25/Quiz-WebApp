@@ -74,7 +74,10 @@ export default function QuizClient() {
         return acc;
       }, 0);
 
-      const results = {
+      const resultId = `quiz-${Date.now()}`;
+      const newResult = {
+        id: resultId,
+        date: new Date().toISOString(),
         score,
         questions: quizQuestions,
         userAnswers: updatedAnswers,
@@ -82,7 +85,10 @@ export default function QuizClient() {
       };
 
       try {
-        sessionStorage.setItem('quizResults', JSON.stringify(results));
+        const history = JSON.parse(sessionStorage.getItem('quizHistory') || '[]');
+        history.push(newResult);
+        sessionStorage.setItem('quizHistory', JSON.stringify(history));
+        sessionStorage.setItem('latestQuizId', resultId);
         router.push('/score');
       } catch (error) {
         console.error("Could not save results to session storage", error);

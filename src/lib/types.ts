@@ -7,7 +7,9 @@ export type Question = {
   reasoning?: string;
 };
 
-export type QuizResults = {
+export type QuizResult = {
+  id: string;
+  date: string;
   score: number;
   questions: Question[];
   userAnswers: (string | null)[];
