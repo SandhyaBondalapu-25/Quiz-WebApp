@@ -34,11 +34,14 @@ export default function QuizClient() {
   const [userAnswers, setUserAnswers] = useState<(string | null)[]>([]);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [isClient, setIsClient] = useState(false);
+  const [questionStartTime, setQuestionStartTime] = useState(0);
+  const [questionTimes, setQuestionTimes] = useState<number[]>([]);
 
   useEffect(() => {
     setIsClient(true);
     const shuffled = shuffleArray([...allQuestions]);
     setQuizQuestions(shuffled.slice(0, TOTAL_QUESTIONS));
+    setQuestionStartTime(Date.now());
   }, []);
 
   const handleNextQuestion = () => {
@@ -51,12 +54,17 @@ export default function QuizClient() {
       return;
     }
 
+    const timeTaken = (Date.now() - questionStartTime) / 1000; // in seconds
+    const updatedQuestionTimes = [...questionTimes, timeTaken];
+    setQuestionTimes(updatedQuestionTimes);
+
     const updatedAnswers = [...userAnswers, selectedOption];
     setUserAnswers(updatedAnswers);
     setSelectedOption(null);
 
     if (currentQuestionIndex < TOTAL_QUESTIONS - 1) {
       setCurrentQuestionIndex(prevIndex => prevIndex + 1);
+      setQuestionStartTime(Date.now());
     } else {
       // End of quiz
       const score = updatedAnswers.reduce((acc, answer, index) => {
@@ -70,6 +78,7 @@ export default function QuizClient() {
         score,
         questions: quizQuestions,
         userAnswers: updatedAnswers,
+        questionTimes: updatedQuestionTimes,
       };
 
       try {

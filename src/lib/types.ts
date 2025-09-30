@@ -11,4 +11,5 @@ export type QuizResults = {
   score: number;
   questions: Question[];
   userAnswers: (string | null)[];
+  questionTimes: number[];
 };
