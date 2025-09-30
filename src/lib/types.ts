@@ -3,6 +3,7 @@ export type Question = {
   question: string;
   options: string[];
   correctAnswer: string;
+  category: "HTML Basics" | "Forms & Input" | "Semantic Tags" | "Media & Attributes" | "Structure & Document";
   difficulty?: "easy" | "medium" | "hard";
   reasoning?: string;
 };

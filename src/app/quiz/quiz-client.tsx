@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { questions as allQuestions } from '@/lib/questions';
 import type { Question } from '@/lib/types';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Logo } from '@/components/logo';
-import { ArrowRight, LoaderCircle } from 'lucide-react';
+import { ArrowRight, LoaderCircle, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 const TOTAL_QUESTIONS = 30;
 
@@ -36,6 +37,66 @@ export default function QuizClient() {
   const [isClient, setIsClient] = useState(false);
   const [questionStartTime, setQuestionStartTime] = useState(0);
   const [questionTimes, setQuestionTimes] = useState<number[]>([]);
+  const [isDisqualified, setIsDisqualified] = useState(false);
+  const quizEndedRef = useRef(false);
+
+  const endQuiz = useCallback(() => {
+    if (quizEndedRef.current) return;
+    quizEndedRef.current = true;
+
+    // Ensure we have answers for all questions up to the current one
+    const finalAnswers = [...userAnswers];
+    const finalTimes = [...questionTimes];
+    
+    // Add null for current unanswered question if disqualified
+    if (finalAnswers.length < quizQuestions.length) {
+        while(finalAnswers.length < currentQuestionIndex) {
+            finalAnswers.push(null);
+            finalTimes.push(0);
+        }
+        if (selectedOption) {
+            finalAnswers[currentQuestionIndex] = selectedOption;
+            finalTimes[currentQuestionIndex] = (Date.now() - questionStartTime) / 1000;
+        } else {
+             finalAnswers[currentQuestionIndex] = null;
+             finalTimes[currentQuestionIndex] = 0;
+        }
+    }
+
+
+    const score = finalAnswers.reduce((acc, answer, index) => {
+      if (index < quizQuestions.length && answer === quizQuestions[index].correctAnswer) {
+        return acc + 1;
+      }
+      return acc;
+    }, 0);
+
+    const resultId = `quiz-${Date.now()}`;
+    const newResult = {
+      id: resultId,
+      date: new Date().toISOString(),
+      score,
+      questions: quizQuestions,
+      userAnswers: finalAnswers,
+      questionTimes: finalTimes,
+    };
+
+    try {
+      const history = JSON.parse(sessionStorage.getItem('quizHistory') || '[]');
+      history.push(newResult);
+      sessionStorage.setItem('quizHistory', JSON.stringify(history));
+      sessionStorage.setItem('latestQuizId', resultId);
+      router.push('/score');
+    } catch (error) {
+      console.error("Could not save results to session storage", error);
+      toast({
+          title: "Error",
+          description: "Could not save quiz results. Please try again.",
+          variant: "destructive",
+      })
+    }
+  }, [userAnswers, questionTimes, selectedOption, quizQuestions, questionStartTime, currentQuestionIndex, router, toast]);
+
 
   useEffect(() => {
     setIsClient(true);
@@ -43,6 +104,20 @@ export default function QuizClient() {
     setQuizQuestions(shuffled.slice(0, TOTAL_QUESTIONS));
     setQuestionStartTime(Date.now());
   }, []);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden && !quizEndedRef.current) {
+        setIsDisqualified(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [endQuiz]);
 
   const handleNextQuestion = () => {
     if (selectedOption === null) {
@@ -66,38 +141,7 @@ export default function QuizClient() {
       setCurrentQuestionIndex(prevIndex => prevIndex + 1);
       setQuestionStartTime(Date.now());
     } else {
-      // End of quiz
-      const score = updatedAnswers.reduce((acc, answer, index) => {
-        if (answer === quizQuestions[index].correctAnswer) {
-          return acc + 1;
-        }
-        return acc;
-      }, 0);
-
-      const resultId = `quiz-${Date.now()}`;
-      const newResult = {
-        id: resultId,
-        date: new Date().toISOString(),
-        score,
-        questions: quizQuestions,
-        userAnswers: updatedAnswers,
-        questionTimes: updatedQuestionTimes,
-      };
-
-      try {
-        const history = JSON.parse(sessionStorage.getItem('quizHistory') || '[]');
-        history.push(newResult);
-        sessionStorage.setItem('quizHistory', JSON.stringify(history));
-        sessionStorage.setItem('latestQuizId', resultId);
-        router.push('/score');
-      } catch (error) {
-        console.error("Could not save results to session storage", error);
-        toast({
-            title: "Error",
-            description: "Could not save quiz results. Please try again.",
-            variant: "destructive",
-        })
-      }
+      endQuiz();
     }
   };
 
@@ -114,8 +158,22 @@ export default function QuizClient() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-500">
+    <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-muted/40" onCopy={(e) => e.preventDefault()}>
+      <AlertDialog open={isDisqualified}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2"><ShieldAlert className="h-6 w-6 text-destructive" />Quiz Disqualified</AlertDialogTitle>
+            <AlertDialogDescription>
+              You have been disqualified for switching tabs. Your current progress will be saved, and you will be redirected to the score page.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={endQuiz}>View Results</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Card className="w-full max-w-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-500 select-none">
         <CardHeader>
           <div className="flex justify-between items-center mb-4">
             <Logo />
@@ -127,7 +185,8 @@ export default function QuizClient() {
         </CardHeader>
         <CardContent key={currentQuestion.id}>
           <div className="space-y-6">
-            <CardTitle className="text-2xl leading-relaxed">{currentQuestion.question}</CardTitle>
+             <div className="text-sm font-medium text-muted-foreground bg-secondary/50 border border-border rounded-full px-3 py-1 w-fit">{currentQuestion.category}</div>
+            <h2 className="text-2xl font-bold leading-relaxed">{currentQuestion.question}</h2>
             <RadioGroup
               value={selectedOption ?? ""}
               onValueChange={setSelectedOption}
