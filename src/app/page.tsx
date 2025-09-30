@@ -1,11 +1,30 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, User } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import Image from 'next/image';
+import { Input } from '@/components/ui/input';
 
 export default function Home() {
+  const [studentName, setStudentName] = useState('');
+  const router = useRouter();
+
+  const handleStartQuiz = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (studentName.trim()) {
+      sessionStorage.setItem('studentName', studentName.trim());
+      router.push('/quiz');
+    } else {
+      // Optional: Show an error if the name is empty
+      alert('Please enter your name to start the quiz.');
+    }
+  };
+
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-background">
       <div className="absolute inset-0 z-0 opacity-10">
@@ -22,7 +41,7 @@ export default function Home() {
               Become an HTML Ace
             </h1>
             <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-              Ready to test your skills? Take our quiz and see how well you really know HTML. From basic tags to advanced concepts, we've got you covered.
+              Ready to test your skills? Enter your name and take our quiz to see how well you really know HTML. From basic tags to advanced concepts, we've got you covered.
             </p>
              <div className="mt-8 space-y-2 text-left bg-card p-6 rounded-lg border">
                 <p>✓ <strong>30 random multiple-choice questions</strong></p>
@@ -30,12 +49,23 @@ export default function Home() {
                 <p>✓ Review your answers and track your progress</p>
                 <p>✓ Good luck, and may your tags be ever well-formed!</p>
             </div>
-            <Button asChild size="lg" className="mt-8 w-full sm:w-auto bg-accent text-accent-foreground hover:bg-accent/90 text-lg py-7 px-10">
-              <Link href="/quiz">
+            <form onSubmit={handleStartQuiz} className="mt-8 w-full max-w-sm space-y-4">
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input 
+                  type="text"
+                  placeholder="Enter your name..."
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  className="pl-10 text-lg h-14"
+                  required
+                />
+              </div>
+              <Button type="submit" size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90 text-lg py-7 px-10">
                 Start Quiz
                 <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-            </Button>
+              </Button>
+            </form>
           </div>
           <div className="hidden lg:block">
             <Image

@@ -6,7 +6,7 @@ import type { Question, QuizResult } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { CheckCircle, XCircle, RefreshCw, Home, Clock, History, Trophy, Award, BookOpen, Target } from 'lucide-react';
+import { CheckCircle, XCircle, RefreshCw, Home, Clock, History, Trophy, Award, BookOpen, Target, User } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, PieChart, Pie, Cell } from 'recharts';
 import { Logo } from '@/components/logo';
 import { cn } from '@/lib/utils';
@@ -20,12 +20,18 @@ export default function ScoreClient() {
   const [latestResult, setLatestResult] = useState<QuizResult | null>(null);
   const [history, setHistory] = useState<QuizResult[]>([]);
   const [isClient, setIsClient] = useState(false);
+  const [studentName, setStudentName] = useState('');
 
   useEffect(() => {
     setIsClient(true);
     try {
       const savedHistory = sessionStorage.getItem('quizHistory');
       const latestQuizId = sessionStorage.getItem('latestQuizId');
+      const name = sessionStorage.getItem('studentName');
+      
+      if(name) {
+        setStudentName(name);
+      }
 
       if (savedHistory && latestQuizId) {
         const parsedHistory: QuizResult[] = JSON.parse(savedHistory);
@@ -99,7 +105,7 @@ export default function ScoreClient() {
             <Card className="w-full shadow-2xl animate-in fade-in zoom-in-95 duration-500">
                 <CardHeader className="text-center items-center space-y-4">
                   <Logo />
-                  <CardTitle className="text-4xl font-bold">Quiz Complete!</CardTitle>
+                  <CardTitle className="text-4xl font-bold">Quiz Complete, {studentName}!</CardTitle>
                   <CardDescription className="text-lg">{feedback}</CardDescription>
                   <Badge variant="secondary" className="text-base py-2 px-4 rounded-full">
                       {badge.icon}
@@ -233,10 +239,16 @@ export default function ScoreClient() {
                                         <p className="font-semibold">{format(new Date(result.date), "PPP p")}</p>
                                         <p className="text-sm text-muted-foreground">Score: {result.score} / {result.questions.length}</p>
                                     </div>
-                                    <Trophy className={cn(
-                                        "h-8 w-8",
-                                        result.score / result.questions.length > 0.8 ? "text-yellow-500" : "text-muted-foreground"
-                                    )} />
+                                     <div className="text-right">
+                                        <div className="flex items-center gap-2 justify-end">
+                                            <Trophy className={cn(
+                                                "h-5 w-5",
+                                                result.score / result.questions.length > 0.8 ? "text-yellow-500" : "text-muted-foreground"
+                                            )} />
+                                            <span className="font-semibold">{result.name}</span>
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">{(result.score / result.questions.length * 100).toFixed(0)}%</p>
+                                    </div>
                                 </li>
                             ))}
                         </ul>

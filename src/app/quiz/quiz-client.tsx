@@ -39,6 +39,7 @@ export default function QuizClient() {
   const [questionTimes, setQuestionTimes] = useState<number[]>([]);
   const [isDisqualified, setIsDisqualified] = useState(false);
   const quizEndedRef = useRef(false);
+  const [studentName, setStudentName] = useState('');
 
   const endQuiz = useCallback(() => {
     if (quizEndedRef.current) return;
@@ -74,6 +75,7 @@ export default function QuizClient() {
     const resultId = `quiz-${Date.now()}`;
     const newResult = {
       id: resultId,
+      name: studentName,
       date: new Date().toISOString(),
       score,
       questions: quizQuestions,
@@ -95,15 +97,21 @@ export default function QuizClient() {
           variant: "destructive",
       })
     }
-  }, [userAnswers, questionTimes, selectedOption, quizQuestions, questionStartTime, currentQuestionIndex, router, toast]);
+  }, [userAnswers, questionTimes, selectedOption, quizQuestions, questionStartTime, currentQuestionIndex, router, toast, studentName]);
 
 
   useEffect(() => {
+    const name = sessionStorage.getItem('studentName');
+    if (!name) {
+      router.replace('/');
+    } else {
+      setStudentName(name);
+    }
     setIsClient(true);
     const shuffled = shuffleArray([...allQuestions]);
     setQuizQuestions(shuffled.slice(0, TOTAL_QUESTIONS));
     setQuestionStartTime(Date.now());
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -148,7 +156,7 @@ export default function QuizClient() {
   const currentQuestion = useMemo(() => quizQuestions[currentQuestionIndex], [quizQuestions, currentQuestionIndex]);
   const progressValue = useMemo(() => ((currentQuestionIndex + 1) / TOTAL_QUESTIONS) * 100, [currentQuestionIndex]);
   
-  if (!isClient || quizQuestions.length === 0) {
+  if (!isClient || quizQuestions.length === 0 || !studentName) {
     return (
         <div className="flex h-screen w-full flex-col items-center justify-center gap-4">
             <LoaderCircle className="h-12 w-12 animate-spin text-primary" />

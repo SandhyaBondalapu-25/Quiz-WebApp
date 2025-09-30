@@ -10,6 +10,7 @@ export type Question = {
 
 export type QuizResult = {
   id: string;
+  name: string;
   date: string;
   score: number;
   questions: Question[];
