@@ -36,7 +36,7 @@ export default function ScoreClient() {
       if (savedHistory && latestQuizId) {
         const parsedHistory: QuizResult[] = JSON.parse(savedHistory);
         const latest = parsedHistory.find(r => r.id === latestQuizId);
-        setHistory(parsedHistory.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+        setHistory(parsedHistory.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10));
         if (latest) {
           setLatestResult(latest);
         } else {
@@ -124,7 +124,7 @@ export default function ScoreClient() {
                         <h3 className="text-xl font-semibold text-center mb-4">Score by Category</h3>
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
-                                <Pie data={categoryScores} dataKey="score" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                                <Pie data={categoryScores} dataKey="score" nameKey="name" cx="50%" cy="50%" outerRadius={60} label>
                                     {categoryScores.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                                 </Pie>
                                 <Tooltip
@@ -225,7 +225,7 @@ export default function ScoreClient() {
                         <History className="h-6 w-6 text-primary"/>
                         <CardTitle className="text-2xl">Quiz History</CardTitle>
                     </div>
-                    <CardDescription>Your recent quiz attempts.</CardDescription>
+                    <CardDescription>Your last 10 attempts.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {history.length > 0 ? (
