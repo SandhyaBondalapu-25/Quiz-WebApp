@@ -1,20 +1,23 @@
+
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 import type { Question, QuizResult } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { CheckCircle, XCircle, RefreshCw, Home, Clock, History, Trophy, Award, BookOpen, Target, User, Trash2, Crown } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, PieChart, Pie, Cell } from 'recharts';
+import { CheckCircle, XCircle, RefreshCw, Home, Clock, History, Trophy, Award, BookOpen, Target, User, Trash2, Crown, Download, FileText } from 'lucide-react';
+import { PieChart, Pie, Cell } from 'recharts';
 import { Logo } from '@/components/logo';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
+import { Certificate } from '@/components/certificate';
 
 const TOTAL_QUESTIONS = 30;
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
 
 type LeaderboardEntry = {
   name: string;
@@ -30,6 +33,9 @@ export default function ScoreClient() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [isClient, setIsClient] = useState(false);
   const [studentName, setStudentName] = useState('');
+  const certificateRef = useRef<HTMLDivElement>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+
 
   useEffect(() => {
     setIsClient(true);
@@ -57,7 +63,7 @@ export default function ScoreClient() {
            router.replace('/'); 
         }
       } else {
-        router.replace('/'); // No results, go home
+        router.replace('/');
       }
     } catch (error) {
       console.error("Could not parse quiz results", error);
@@ -73,14 +79,38 @@ export default function ScoreClient() {
       router.push('/');
   }
 
+  const handleDownloadCertificate = async () => {
+    if (!certificateRef.current) return;
+    setIsDownloading(true);
+    const canvas = await html2canvas(certificateRef.current, { scale: 2 });
+    const imgData = canvas.toDataURL('image/png');
+    
+    // Create a new jsPDF instance with landscape orientation
+    const pdf = new jsPDF({
+      orientation: 'landscape',
+      unit: 'px',
+      format: [canvas.width, canvas.height]
+    });
+    
+    pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+    pdf.save(`CodeQuest_Certificate_${studentName}.pdf`);
+    setIsDownloading(false);
+  };
+
+
   const scorePercentage = useMemo(() => latestResult ? (latestResult.score / latestResult.questions.length) * 100 : 0, [latestResult]);
   
-  const { feedback, badge } = useMemo(() => {
-    if (scorePercentage >= 90) return { feedback: "Perfect Score! You're an HTML master!", badge: { name: 'Pro', icon: <Award className="h-5 w-5" /> }};
-    if (scorePercentage >= 70) return { feedback: "Excellent work! You really know your stuff.", badge: { name: 'Intermediate', icon: <BookOpen className="h-5 w-5" /> }};
-    return { feedback: "Keep trying! Practice makes perfect.", badge: { name: 'Beginner', icon: <Target className="h-5 w-5" /> }};
+  const { grade, feedback, badge } = useMemo(() => {
+    if (scorePercentage >= 80) return { grade: 'A', feedback: "Excellent! You're an HTML master!", badge: { name: 'Pro', icon: <Award className="h-5 w-5" /> }};
+    if (scorePercentage >= 70) return { grade: 'B', feedback: "Great job! You have a solid understanding.", badge: { name: 'Intermediate', icon: <BookOpen className="h-5 w-5" /> }};
+    if (scorePercentage >= 60) return { grade: 'C', feedback: "Good effort! Keep practicing.", badge: { name: 'Beginner', icon: <Target className="h-5 w-5" /> }};
+    if (scorePercentage >= 50) return { grade: 'D', feedback: "You passed. A little more study will help!", badge: { name: 'Novice', icon: <Target className="h-5 w-5" /> }};
+    if (scorePercentage >= 40) return { grade: 'E', feedback: "You made it! Keep reviewing the basics.", badge: { name: 'Novice', icon: <Target className="h-5 w-5" /> }};
+    return { grade: 'F', feedback: "Don't give up! Review the explanations and try again.", badge: { name: 'Learner', icon: <Target className="h-5 w-5" /> }};
   }, [scorePercentage]);
   
+  const isPass = scorePercentage >= 40;
+
   const circularChartData = useMemo(() => [
     { name: 'Score', value: scorePercentage },
     { name: 'Remaining', value: 100 - scorePercentage },
@@ -104,39 +134,42 @@ export default function ScoreClient() {
                   <Logo />
                   <CardTitle className="text-4xl font-bold">Quiz Complete, {studentName}!</CardTitle>
                   <CardDescription className="text-lg">{feedback}</CardDescription>
-                  <Badge variant="secondary" className="text-base py-2 px-4 rounded-full">
-                      {badge.icon}
-                      <span>{badge.name} Badge Unlocked!</span>
-                  </Badge>
+                  <div className="flex items-center gap-4">
+                    <Badge variant="secondary" className="text-base py-2 px-4 rounded-full">
+                        {badge.icon}
+                        <span>{badge.name} Badge</span>
+                    </Badge>
+                    <Badge variant={isPass ? "default" : "destructive"} className="text-base py-2 px-4 rounded-full">
+                        Grade: {grade}
+                    </Badge>
+                  </div>
                 </CardHeader>
                 <CardContent>
                     <div className="relative mx-auto h-64 w-64">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={circularChartData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={80}
-                            outerRadius={100}
-                            dataKey="value"
-                            startAngle={90}
-                            endAngle={450}
-                            stroke="none"
-                          >
-                             <Cell
-                                key="score"
-                                fill="hsl(var(--primary))"
-                                style={{ filter: 'drop-shadow(0 0 6px hsl(var(--primary)))' }}
-                              />
-                              <Cell
-                                key="remaining"
-                                fill="hsl(var(--secondary))"
-                              />
-                          </Pie>
-                        </PieChart>
-                      </ResponsiveContainer>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <PieChart width={256} height={256}>
+                        <Pie
+                          data={circularChartData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={80}
+                          outerRadius={100}
+                          dataKey="value"
+                          startAngle={90}
+                          endAngle={450}
+                          stroke="none"
+                        >
+                           <Cell
+                              key="score"
+                              fill="hsl(var(--primary))"
+                              className="drop-shadow-[0_0_6px_hsl(var(--primary))]"
+                            />
+                            <Cell
+                              key="remaining"
+                              fill="hsl(var(--secondary))"
+                            />
+                        </Pie>
+                      </PieChart>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                         <p className="text-muted-foreground text-lg">Your Score</p>
                         <p className="text-6xl font-bold text-primary [text-shadow:0_0_12px_hsl(var(--primary))]">
                           {scorePercentage.toFixed(0)}%
@@ -158,6 +191,26 @@ export default function ScoreClient() {
                     </Button>
                 </CardFooter>
             </Card>
+
+            {isPass && (
+              <Card className="w-full shadow-lg bg-card/80 backdrop-blur-sm">
+                <CardHeader className="flex-row items-center justify-between">
+                  <div className='space-y-1'>
+                    <CardTitle className="text-2xl flex items-center gap-2"><FileText /> Certificate of Achievement</CardTitle>
+                    <CardDescription>Congratulations on passing the quiz!</CardDescription>
+                  </div>
+                  <Button onClick={handleDownloadCertificate} disabled={isDownloading}>
+                    <Download className="mr-2 h-4 w-4" />
+                    {isDownloading ? 'Downloading...' : 'Download PDF'}
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  <div className="max-w-4xl mx-auto">
+                     <Certificate ref={certificateRef} studentName={studentName} grade={grade} date={latestResult.date} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             <Card className="w-full shadow-lg bg-card/80 backdrop-blur-sm">
                 <CardHeader>
