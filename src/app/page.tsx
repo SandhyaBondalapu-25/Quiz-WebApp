@@ -45,58 +45,6 @@ export default function Home() {
                 <p className="mt-4 max-w-xl text-lg text-muted-foreground">
                 Ready to test your skills? Enter your name and take our quiz to see how well you really know HTML. From basic tags to advanced concepts, we've got you covered.
                 </p>
-                <div className="mt-8 flex justify-center gap-4">
-                <Dialog>
-                        <DialogTrigger asChild>
-                            <Button variant="outline">
-                                <Info className="mr-2 h-4 w-4"/>
-                                Info
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2"><Info />Quiz Information</DialogTitle>
-                            <DialogDescription asChild>
-                            <div className="pt-4">
-                                <div>Here's what you need to know about the quiz:</div>
-                                <ul className="list-disc pl-5 mt-2 space-y-2">
-                                    <li>The quiz tests your knowledge of HTML.</li>
-                                    <li>All questions are multiple-choice.</li>
-                                    <li>You must select an answer for every question to proceed.</li>
-                                    <li>Your progress is timed, so answer efficiently!</li>
-                                    <li>You can use number keys (1-4) to select options and Enter for the next question.</li>
-                                </ul>
-                            </div>
-                            </DialogDescription>
-                            </DialogHeader>
-                        </DialogContent>
-                    </Dialog>
-                <Dialog>
-                        <DialogTrigger asChild>
-                            <Button variant="outline">
-                                <ShieldAlert className="mr-2 h-4 w-4"/>
-                                Rules & Restrictions
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2"><ShieldAlert />Anti-Cheating Rules</DialogTitle>
-                            <DialogDescription asChild>
-                            <div className="pt-4">
-                                <div>To ensure a fair and accurate assessment of your knowledge, please adhere to the following rules:</div>
-                                <ul className="list-disc pl-5 mt-2 space-y-2">
-                                    <li>Do not switch to other browser tabs or applications.</li>
-                                    <li>You will receive one warning. A second tab switch will result in immediate disqualification.</li>
-                                    <li>Copying and pasting is disabled.</li>
-                                    <li>Once you switch the tab or close the tab then you are disqualified.</li>
-                                </ul>
-                                <div className="mt-4 font-semibold">Good luck!</div>
-                            </div>
-                            </DialogDescription>
-                            </DialogHeader>
-                        </DialogContent>
-                    </Dialog>
-                </div>
                 
                 {!showQuizForm ? (
                     <Button 
@@ -107,23 +55,77 @@ export default function Home() {
                         Are you excited to start the quiz?
                     </Button>
                 ) : (
-                    <form onSubmit={handleStartQuiz} className="mt-8 w-full max-w-sm space-y-4 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="relative">
-                            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                            <Input 
-                            type="text"
-                            placeholder="Enter your name..."
-                            value={studentName}
-                            onChange={(e) => setStudentName(e.target.value)}
-                            className="pl-10 text-lg h-14 bg-card/50 backdrop-blur-sm"
-                            required
-                            />
+                    <div className="mt-8 w-full max-w-sm space-y-4 animate-in fade-in zoom-in-95 duration-500">
+                        <div className="flex justify-center gap-4">
+                            <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button variant="outline">
+                                            <Info className="mr-2 h-4 w-4"/>
+                                            Info
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                        <DialogTitle className="flex items-center gap-2"><Info />Quiz Information</DialogTitle>
+                                        <DialogDescription asChild>
+                                        <div className="pt-4">
+                                            <div>Here's what you need to know about the quiz:</div>
+                                            <ul className="list-disc pl-5 mt-2 space-y-2">
+                                                <li>The quiz tests your knowledge of HTML.</li>
+                                                <li>All questions are multiple-choice.</li>
+                                                <li>You must select an answer for every question to proceed.</li>
+                                                <li>Your progress is timed, so answer efficiently!</li>
+                                                <li>You can use number keys (1-4) to select options and Enter for the next question.</li>
+                                            </ul>
+                                        </div>
+                                        </DialogDescription>
+                                        </DialogHeader>
+                                    </DialogContent>
+                                </Dialog>
+                            <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button variant="outline">
+                                            <ShieldAlert className="mr-2 h-4 w-4"/>
+                                            Rules & Restrictions
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                        <DialogTitle className="flex items-center gap-2"><ShieldAlert />Anti-Cheating Rules</DialogTitle>
+                                        <DialogDescription asChild>
+                                        <div className="pt-4">
+                                            <div>To ensure a fair and accurate assessment of your knowledge, please adhere to the following rules:</div>
+                                            <ul className="list-disc pl-5 mt-2 space-y-2">
+                                                <li>Do not switch to other browser tabs or applications.</li>
+                                                <li>You will receive one warning. A second tab switch will result in immediate disqualification.</li>
+                                                <li>Copying and pasting is disabled.</li>
+                                                <li>Once you switch the tab or close the tab then you are disqualified.</li>
+                                            </ul>
+                                            <div className="mt-4 font-semibold">Good luck!</div>
+                                        </div>
+                                        </DialogDescription>
+                                        </DialogHeader>
+                                    </DialogContent>
+                                </Dialog>
                         </div>
-                        <Button type="submit" size="lg" className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-lg py-7 px-10">
-                            Start Quiz
-                            <ArrowRight className="ml-2 h-5 w-5" />
-                        </Button>
-                    </form>
+                        <form onSubmit={handleStartQuiz} className="space-y-4">
+                            <div className="relative">
+                                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                                <Input 
+                                type="text"
+                                placeholder="Enter your name..."
+                                value={studentName}
+                                onChange={(e) => setStudentName(e.target.value)}
+                                className="pl-10 text-lg h-14 bg-card/50 backdrop-blur-sm"
+                                required
+                                />
+                            </div>
+                            <Button type="submit" size="lg" className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-lg py-7 px-10">
+                                Start Quiz
+                                <ArrowRight className="ml-2 h-5 w-5" />
+                            </Button>
+                        </form>
+                    </div>
                 )}
             </div>
         </div>
