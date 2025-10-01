@@ -88,15 +88,10 @@ export default function Home() {
               </Button>
             </form>
           </div>
-          <div className="hidden lg:block">
-            <Image
-              src="https://picsum.photos/seed/codequiz/600/500"
-              alt="Code illustration"
-              width={600}
-              height={500}
-              className="rounded-xl shadow-2xl"
-              data-ai-hint="code computer"
-            />
+          <div className="hidden lg:flex items-center justify-center rounded-xl shadow-2xl bg-card/50 backdrop-blur-sm p-8">
+            <h2 className="text-4xl font-bold text-primary text-center">
+              Are you excited to start the quiz?
+            </h2>
           </div>
         </div>
       </div>
