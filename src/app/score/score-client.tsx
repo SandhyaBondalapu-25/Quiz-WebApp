@@ -5,17 +5,18 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import type { Question, QuizResult } from '@/lib/types';
+import type { QuizResult } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { CheckCircle, XCircle, RefreshCw, Home, Clock, History, Trophy, Award, BookOpen, Target, User, Trash2, Crown, Download, FileText } from 'lucide-react';
+import { CheckCircle, XCircle, RefreshCw, Home, Clock, History, Trophy, Award, BookOpen, Target, User, Trash2, Crown, Download, FileText, ShieldAlert } from 'lucide-react';
 import { PieChart, Pie, Cell } from 'recharts';
 import { Logo } from '@/components/logo';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Certificate } from '@/components/certificate';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const TOTAL_QUESTIONS = 30;
 
@@ -129,6 +130,15 @@ export default function ScoreClient() {
     <main className="min-h-screen bg-background/80 p-4 sm:p-8">
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
+            {latestResult.disqualificationReason && (
+              <Alert variant="destructive">
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>Quiz Disqualified</AlertTitle>
+                <AlertDescription>
+                  {latestResult.disqualificationReason}
+                </AlertDescription>
+              </Alert>
+            )}
             <Card className="w-full shadow-2xl animate-in fade-in zoom-in-95 duration-500 bg-card/80 backdrop-blur-sm">
                 <CardHeader className="text-center items-center space-y-4">
                   <Logo />
@@ -192,7 +202,7 @@ export default function ScoreClient() {
                 </CardFooter>
             </Card>
 
-            {isPass && (
+            {isPass && !latestResult.disqualificationReason && (
               <Card className="w-full shadow-lg bg-card/80 backdrop-blur-sm">
                 <CardHeader className="flex-row items-center justify-between">
                   <div className='space-y-1'>
@@ -226,7 +236,7 @@ export default function ScoreClient() {
                         <AccordionItem value={`item-${index}`} key={question.id}>
                             <AccordionTrigger className="text-left hover:no-underline text-base">
                             <div className="flex items-center gap-3 w-full">
-                                {isCorrect ? <CheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" /> : <XCircle className="h-5 w-5 text-red-500 flex-shrink-0" />}
+                                {userAnswer === null ? <XCircle className="h-5 w-5 text-muted-foreground flex-shrink-0" /> : isCorrect ? <CheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" /> : <XCircle className="h-5 w-5 text-red-500 flex-shrink-0" />}
                                 <span className="flex-1">{index + 1}. {question.question}</span>
                                 <div className="flex items-center gap-1.5 text-sm text-muted-foreground ml-4">
                                     <Clock className="h-4 w-4" />
@@ -235,7 +245,7 @@ export default function ScoreClient() {
                             </div>
                             </AccordionTrigger>
                             <AccordionContent className="space-y-3 pl-10">
-                                <p className={cn("p-2 rounded-md text-sm", isCorrect ? "bg-green-900/50" : "bg-red-900/50")}>
+                                <p className={cn("p-2 rounded-md text-sm", userAnswer === null ? "bg-muted/50" : isCorrect ? "bg-green-900/50" : "bg-red-900/50")}>
                                     Your answer: <span className="font-semibold">{userAnswer || 'Not answered'}</span>
                                 </p>
                                 {!isCorrect && (

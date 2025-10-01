@@ -18,4 +18,5 @@ export type QuizResult = {
   questions: Question[];
   userAnswers: (string | null)[];
   questionTimes: number[];
+  disqualificationReason?: string;
 };
