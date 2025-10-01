@@ -38,9 +38,6 @@ export default function Home() {
                 <h1 className="mt-6 text-4xl font-bold tracking-tighter text-foreground sm:text-5xl md:text-6xl">
                 Become an HTML Ace
                 </h1>
-                <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-                Ready to test your skills? Enter your name and take our quiz to see how well you really know HTML. From basic tags to advanced concepts, we've got you covered.
-                </p>
                 
                 {!showQuizForm ? (
                     <Button 
