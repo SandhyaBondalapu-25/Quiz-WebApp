@@ -13,13 +13,21 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 
+const TOTAL_QUESTIONS = 30;
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
+
+type LeaderboardEntry = {
+  name: string;
+  score: number;
+  totalQuestions: number;
+  date: string;
+}
 
 export default function ScoreClient() {
   const router = useRouter();
   const [latestResult, setLatestResult] = useState<QuizResult | null>(null);
   const [history, setHistory] = useState<QuizResult[]>([]);
-  const [leaderboard, setLeaderboard] = useState<{name: string, score: number}[]>([]);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [isClient, setIsClient] = useState(false);
   const [studentName, setStudentName] = useState('');
 
@@ -78,26 +86,6 @@ export default function ScoreClient() {
     { name: 'Remaining', value: 100 - scorePercentage },
   ], [scorePercentage]);
 
-
-  const chartData = useMemo(() => {
-    if (!latestResult) return [];
-    const categoryScores: {[key: string]: {correct: number, total: number}} = {};
-    latestResult.questions.forEach((q, i) => {
-      if (!categoryScores[q.category]) {
-        categoryScores[q.category] = { correct: 0, total: 0 };
-      }
-      categoryScores[q.category].total++;
-      if (q.correctAnswer === latestResult.userAnswers[i]) {
-        categoryScores[q.category].correct++;
-      }
-    });
-
-    return Object.keys(categoryScores).map((category, index) => ({
-      name: category,
-      value: Math.round((categoryScores[category].correct / categoryScores[category].total) * 100),
-      fill: COLORS[index % COLORS.length],
-    }));
-  }, [latestResult]);
 
   if (!isClient || !latestResult) {
     return (
@@ -169,34 +157,6 @@ export default function ScoreClient() {
                         Try Again
                     </Button>
                 </CardFooter>
-            </Card>
-
-            <Card className="w-full shadow-lg bg-card/80 backdrop-blur-sm">
-                <CardHeader>
-                    <CardTitle className="text-2xl">Performance Analysis</CardTitle>
-                    <CardDescription>Percentage of correct answers by category.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={chartData} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
-                               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis type="number" domain={[0, 100]} stroke="hsl(var(--foreground))" fontSize={12} />
-                                <YAxis type="category" dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} width={100} />
-                                <Tooltip
-                                    contentStyle={{
-                                        background: "hsl(var(--background))",
-                                        border: "1px solid hsl(var(--border))",
-                                        color: "hsl(var(--foreground))"
-                                    }}
-                                    cursor={{ fill: 'hsl(var(--accent))', opacity: 0.2 }}
-                                    formatter={(value) => `${value}%`}
-                                />
-                                <Bar dataKey="value" name="Correct %" radius={[0, 4, 4, 0]} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
-                </CardContent>
             </Card>
 
             <Card className="w-full shadow-lg bg-card/80 backdrop-blur-sm">

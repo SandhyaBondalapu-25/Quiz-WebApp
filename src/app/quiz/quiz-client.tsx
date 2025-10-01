@@ -51,19 +51,24 @@ export default function QuizClient() {
     const finalAnswers = [...userAnswers];
     const finalTimes = [...questionTimes];
     
+    // Ensure the current question's answer is captured if selected
     if (finalAnswers.length < quizQuestions.length) {
+      if(finalAnswers.length < currentQuestionIndex) {
+        // This case handles disqualification where no answer might be recorded for many questions
         while(finalAnswers.length < currentQuestionIndex) {
-            finalAnswers.push(null);
-            finalTimes.push(0);
+          finalAnswers.push(null);
+          finalTimes.push(0);
         }
-        if (selectedOption) {
-            finalAnswers[currentQuestionIndex] = selectedOption;
-            finalTimes[currentQuestionIndex] = (Date.now() - questionStartTime) / 1000;
-        } else {
-             finalAnswers[currentQuestionIndex] = null;
-             finalTimes[currentQuestionIndex] = 0;
-        }
+      }
+      if (selectedOption) {
+        finalAnswers[currentQuestionIndex] = selectedOption;
+        finalTimes[currentQuestionIndex] = (Date.now() - questionStartTime) / 1000;
+      } else {
+         finalAnswers[currentQuestionIndex] = null;
+         finalTimes[currentQuestionIndex] = 0;
+      }
     }
+
 
     const score = finalAnswers.reduce((acc, answer, index) => {
       if (index < quizQuestions.length && answer === quizQuestions[index].correctAnswer) {
@@ -117,6 +122,7 @@ export default function QuizClient() {
       setStudentName(name);
     }
     setIsClient(true);
+    // Initialize quiz
     const shuffled = shuffleArray([...allQuestions]);
     const questionsWithExplanations = shuffled.slice(0, TOTAL_QUESTIONS).map(q => ({...q, explanation: q.explanation || 'No explanation available.'}));
     setQuizQuestions(questionsWithExplanations);
@@ -145,13 +151,11 @@ export default function QuizClient() {
       if (e.key === 'Enter') {
         e.preventDefault();
         document.getElementById('next-btn')?.click();
-      } else if (['1', '2', '3', '4'].includes(e.key)) {
+      } else if (currentQuestion && ['1', '2', '3', '4'].includes(e.key)) {
         e.preventDefault();
-        if (currentQuestion) {
-            const optionIndex = parseInt(e.key) - 1;
-            if (optionIndex < currentQuestion.options.length) {
-              setSelectedOption(currentQuestion.options[optionIndex]);
-            }
+        const optionIndex = parseInt(e.key) - 1;
+        if (optionIndex < currentQuestion.options.length) {
+          setSelectedOption(currentQuestion.options[optionIndex]);
         }
       }
     };
@@ -176,20 +180,24 @@ export default function QuizClient() {
     }
 
     const timeTaken = (Date.now() - questionStartTime) / 1000; // in seconds
-    setQuestionTimes(prevTimes => [...prevTimes, timeTaken]);
-    setUserAnswers(prevAnswers => [...prevAnswers, selectedOption]);
+    const nextUserAnswers = [...userAnswers, selectedOption];
+    const nextQuestionTimes = [...questionTimes, timeTaken];
+    
+    setUserAnswers(nextUserAnswers);
+    setQuestionTimes(nextQuestionTimes);
     setSelectedOption(null);
 
     if (currentQuestionIndex < TOTAL_QUESTIONS - 1) {
       setCurrentQuestionIndex(prevIndex => prevIndex + 1);
       setQuestionStartTime(Date.now());
     } else {
-      // This is the last question, end the quiz
+      // This is the last question, end the quiz.
+      // We pass the final answers and times directly to endQuiz
       endQuiz();
     }
   };
 
-  const progressValue = useMemo(() => ((currentQuestionIndex) / TOTAL_QUESTIONS) * 100, [currentQuestionIndex]);
+  const progressValue = useMemo(() => ((currentQuestionIndex + 1) / TOTAL_QUESTIONS) * 100, [currentQuestionIndex]);
   
   if (!isClient || quizQuestions.length === 0 || !studentName) {
     return (
@@ -242,14 +250,16 @@ export default function QuizClient() {
                     <DialogContent>
                         <DialogHeader>
                         <DialogTitle className="flex items-center gap-2"><ShieldAlert />Anti-Cheating Rules</DialogTitle>
-                        <DialogDescription className="pt-4">
-                            <p>To ensure a fair and accurate assessment of your knowledge, please adhere to the following rules:</p>
+                        <DialogDescription asChild>
+                          <div className="pt-4">
+                            <div>To ensure a fair and accurate assessment of your knowledge, please adhere to the following rules:</div>
                             <ul className="list-disc pl-5 mt-2 space-y-2">
                                 <li>Do not switch to other browser tabs or applications.</li>
                                 <li>You will receive one warning. A second tab switch will result in immediate disqualification.</li>
                                 <li>Copying and pasting is disabled.</li>
                             </ul>
-                            <p className="mt-4 font-semibold">Good luck!</p>
+                            <div className="mt-4 font-semibold">Good luck!</div>
+                          </div>
                         </DialogDescription>
                         </DialogHeader>
                     </DialogContent>
