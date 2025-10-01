@@ -3,13 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import Link from 'next/link';
-import { ArrowRight, User, ShieldAlert, Info } from 'lucide-react';
+import { ArrowRight, User } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import Image from 'next/image';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 export default function Home() {
   const [studentName, setStudentName] = useState('');
@@ -55,60 +51,29 @@ export default function Home() {
                         Are you excited to start the quiz?
                     </Button>
                 ) : (
-                    <div className="mt-8 w-full max-w-sm space-y-4 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="flex justify-center gap-4">
-                            <Dialog>
-                                    <DialogTrigger asChild>
-                                        <Button variant="outline">
-                                            <Info className="mr-2 h-4 w-4"/>
-                                            Info
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                        <DialogHeader>
-                                        <DialogTitle className="flex items-center gap-2"><Info />Quiz Information</DialogTitle>
-                                        <DialogDescription asChild>
-                                        <div className="pt-4">
-                                            <div>Here's what you need to know about the quiz:</div>
-                                            <ul className="list-disc pl-5 mt-2 space-y-2">
-                                                <li>The quiz tests your knowledge of HTML.</li>
-                                                <li>All questions are multiple-choice.</li>
-                                                <li>You must select an answer for every question to proceed.</li>
-                                                <li>Your progress is timed, so answer efficiently!</li>
-                                                <li>You can use number keys (1-4) to select options and Enter for the next question.</li>
-                                            </ul>
-                                        </div>
-                                        </DialogDescription>
-                                        </DialogHeader>
-                                    </DialogContent>
-                                </Dialog>
-                            <Dialog>
-                                    <DialogTrigger asChild>
-                                        <Button variant="outline">
-                                            <ShieldAlert className="mr-2 h-4 w-4"/>
-                                            Rules & Restrictions
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                        <DialogHeader>
-                                        <DialogTitle className="flex items-center gap-2"><ShieldAlert />Anti-Cheating Rules</DialogTitle>
-                                        <DialogDescription asChild>
-                                        <div className="pt-4">
-                                            <div>To ensure a fair and accurate assessment of your knowledge, please adhere to the following rules:</div>
-                                            <ul className="list-disc pl-5 mt-2 space-y-2">
-                                                <li>Do not switch to other browser tabs or applications.</li>
-                                                <li>You will receive one warning. A second tab switch will result in immediate disqualification.</li>
-                                                <li>Copying and pasting is disabled.</li>
-                                                <li>Once you switch the tab or close the tab then you are disqualified.</li>
-                                            </ul>
-                                            <div className="mt-4 font-semibold">Good luck!</div>
-                                        </div>
-                                        </DialogDescription>
-                                        </DialogHeader>
-                                    </DialogContent>
-                                </Dialog>
+                    <div className="mt-8 w-full max-w-md space-y-6 text-left animate-in fade-in zoom-in-95 duration-500 bg-card/50 backdrop-blur-sm p-8 rounded-lg border border-border">
+                        <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+                            <div>
+                                <h3 className="font-semibold text-primary">Quiz Information</h3>
+                                <ul className="list-disc pl-5 mt-2 space-y-1 text-sm text-muted-foreground">
+                                    <li>The quiz tests your knowledge of HTML.</li>
+                                    <li>All questions are multiple-choice.</li>
+                                    <li>You must select an answer for every question to proceed.</li>
+                                    <li>Your progress is timed, so answer efficiently!</li>
+                                    <li>Use number keys (1-4) to select options and Enter for the next question.</li>
+                                </ul>
+                            </div>
+                             <div>
+                                <h3 className="font-semibold text-destructive">Anti-Cheating Rules</h3>
+                                <ul className="list-disc pl-5 mt-2 space-y-1 text-sm text-muted-foreground">
+                                    <li>Do not switch to other browser tabs or applications.</li>
+                                    <li>You get one warning. A second offense leads to disqualification.</li>
+                                    <li>Copying and pasting is disabled during the quiz.</li>
+                                </ul>
+                            </div>
                         </div>
-                        <form onSubmit={handleStartQuiz} className="space-y-4">
+
+                        <form onSubmit={handleStartQuiz} className="space-y-4 pt-4 border-t border-border">
                             <div className="relative">
                                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                                 <Input 
@@ -116,7 +81,7 @@ export default function Home() {
                                 placeholder="Enter your name..."
                                 value={studentName}
                                 onChange={(e) => setStudentName(e.target.value)}
-                                className="pl-10 text-lg h-14 bg-card/50 backdrop-blur-sm"
+                                className="pl-10 text-lg h-14 bg-background/70"
                                 required
                                 />
                             </div>
