@@ -9,6 +9,7 @@ import { ArrowRight, User, ShieldAlert } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import Image from 'next/image';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 export default function Home() {
   const [studentName, setStudentName] = useState('');
@@ -43,16 +44,30 @@ export default function Home() {
             <p className="mt-4 max-w-xl text-lg text-muted-foreground">
               Ready to test your skills? Enter your name and take our quiz to see how well you really know HTML. From basic tags to advanced concepts, we've got you covered.
             </p>
-             <div className="mt-8 space-y-3 text-left bg-card/50 p-6 rounded-lg border border-border/50 backdrop-blur-sm">
-                <p>✓ <strong>30 random multiple-choice questions</strong></p>
-                <p>✓ Instant feedback and score analysis</p>
-                <p>✓ Review your answers and track your progress</p>
-                <p>✓ Good luck, and may your tags be ever well-formed!</p>
-                <div className="flex items-start gap-3 mt-4 text-amber-500 bg-amber-900/30 p-3 rounded-md border border-amber-800/50">
-                    <ShieldAlert className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                    <p className="font-medium text-sm">Once you switch or close the browser tab during the quiz, you will be disqualified.</p>
-                </div>
-            </div>
+            <div className="mt-8 w-full max-w-sm flex justify-center lg:justify-start">
+               <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline">
+                            <ShieldAlert className="mr-2 h-4 w-4"/>
+                            Rules & Restrictions
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2"><ShieldAlert />Anti-Cheating Rules</DialogTitle>
+                        <DialogDescription className="pt-4">
+                            <p>To ensure a fair and accurate assessment of your knowledge, please adhere to the following rules:</p>
+                            <ul className="list-disc pl-5 mt-2 space-y-2">
+                                <li>Do not switch to other browser tabs or applications.</li>
+                                <li>You will receive one warning. A second tab switch will result in immediate disqualification.</li>
+                                <li>Copying and pasting is disabled.</li>
+                            </ul>
+                            <p className="mt-4 font-semibold">Good luck!</p>
+                        </DialogDescription>
+                        </DialogHeader>
+                    </DialogContent>
+                </Dialog>
+             </div>
             <form onSubmit={handleStartQuiz} className="mt-8 w-full max-w-sm space-y-4">
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
