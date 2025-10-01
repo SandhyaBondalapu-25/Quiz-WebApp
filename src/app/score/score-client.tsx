@@ -115,7 +115,7 @@ export default function ScoreClient() {
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
                     <div className="flex flex-col items-center justify-center">
                       <p className="text-muted-foreground text-lg">Your Score</p>
-                      <p className="text-8xl font-bold text-primary">
+                      <p className="text-8xl font-bold text-primary [text-shadow:0_0_12px_hsl(var(--primary))]">
                           {latestResult.score}<span className="text-5xl text-muted-foreground">/{latestResult.questions.length}</span>
                       </p>
                       <p className="text-4xl font-semibold mt-2">{scorePercentage.toFixed(0)}%</p>
