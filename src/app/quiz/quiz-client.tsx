@@ -126,6 +126,8 @@ export default function QuizClient() {
     setCurrentQuestionIndex(0);
     setSelectedOption(null);
   }, [router]);
+  
+  const currentQuestion = useMemo(() => quizQuestions[currentQuestionIndex], [quizQuestions, currentQuestionIndex]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -145,9 +147,11 @@ export default function QuizClient() {
         document.getElementById('next-btn')?.click();
       } else if (['1', '2', '3', '4'].includes(e.key)) {
         e.preventDefault();
-        const optionIndex = parseInt(e.key) - 1;
-        if (currentQuestion && optionIndex < currentQuestion.options.length) {
-          setSelectedOption(currentQuestion.options[optionIndex]);
+        if (currentQuestion) {
+            const optionIndex = parseInt(e.key) - 1;
+            if (optionIndex < currentQuestion.options.length) {
+              setSelectedOption(currentQuestion.options[optionIndex]);
+            }
         }
       }
     };
@@ -185,7 +189,6 @@ export default function QuizClient() {
     }
   };
 
-  const currentQuestion = useMemo(() => quizQuestions[currentQuestionIndex], [quizQuestions, currentQuestionIndex]);
   const progressValue = useMemo(() => ((currentQuestionIndex) / TOTAL_QUESTIONS) * 100, [currentQuestionIndex]);
   
   if (!isClient || quizQuestions.length === 0 || !studentName) {
