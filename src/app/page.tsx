@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { ArrowRight, User, ShieldAlert } from 'lucide-react';
+import { ArrowRight, User, ShieldAlert, Info } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import Image from 'next/image';
 import { Input } from '@/components/ui/input';
@@ -44,7 +44,31 @@ export default function Home() {
             <p className="mt-4 max-w-xl text-lg text-muted-foreground">
               Ready to test your skills? Enter your name and take our quiz to see how well you really know HTML. From basic tags to advanced concepts, we've got you covered.
             </p>
-            <div className="mt-8 w-full max-w-sm flex justify-center lg:justify-start">
+            <div className="mt-8 w-full max-w-sm flex justify-center lg:justify-start gap-4">
+               <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline">
+                            <Info className="mr-2 h-4 w-4"/>
+                            Info
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2"><Info />Quiz Information</DialogTitle>
+                        <DialogDescription asChild>
+                          <div className="pt-4">
+                            <div>Here's what you need to know about the quiz:</div>
+                            <ul className="list-disc pl-5 mt-2 space-y-2">
+                                <li>The quiz tests your knowledge of HTML.</li>
+                                <li>All questions are multiple-choice.</li>
+                                <li>You must select an answer for every question to proceed.</li>
+                                <li>Your progress is timed, so answer efficiently!</li>
+                            </ul>
+                          </div>
+                        </DialogDescription>
+                        </DialogHeader>
+                    </DialogContent>
+                </Dialog>
                <Dialog>
                     <DialogTrigger asChild>
                         <Button variant="outline">
@@ -62,6 +86,7 @@ export default function Home() {
                                 <li>Do not switch to other browser tabs or applications.</li>
                                 <li>You will receive one warning. A second tab switch will result in immediate disqualification.</li>
                                 <li>Copying and pasting is disabled.</li>
+                                <li>Once you switch the tab or close the tab then you are disqualified.</li>
                             </ul>
                             <div className="mt-4 font-semibold">Good luck!</div>
                           </div>
