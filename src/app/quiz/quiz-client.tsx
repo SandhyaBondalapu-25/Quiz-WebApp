@@ -111,6 +111,10 @@ export default function QuizClient() {
     const shuffled = shuffleArray([...allQuestions]);
     setQuizQuestions(shuffled.slice(0, TOTAL_QUESTIONS));
     setQuestionStartTime(Date.now());
+    setUserAnswers([]);
+    setQuestionTimes([]);
+    setCurrentQuestionIndex(0);
+    setSelectedOption(null);
   }, [router]);
 
   useEffect(() => {
@@ -138,23 +142,55 @@ export default function QuizClient() {
     }
 
     const timeTaken = (Date.now() - questionStartTime) / 1000; // in seconds
-    const updatedQuestionTimes = [...questionTimes, timeTaken];
-    setQuestionTimes(updatedQuestionTimes);
+    setQuestionTimes(prevTimes => [...prevTimes, timeTaken]);
 
-    const updatedAnswers = [...userAnswers, selectedOption];
-    setUserAnswers(updatedAnswers);
+    setUserAnswers(prevAnswers => [...prevAnswers, selectedOption]);
     setSelectedOption(null);
 
     if (currentQuestionIndex < TOTAL_QUESTIONS - 1) {
       setCurrentQuestionIndex(prevIndex => prevIndex + 1);
       setQuestionStartTime(Date.now());
     } else {
-      endQuiz();
+      // This is the last question, prepare to end quiz
+      const finalAnswers = [...userAnswers, selectedOption];
+      const finalTimes = [...questionTimes, timeTaken];
+      const score = finalAnswers.reduce((acc, answer, index) => {
+        if (index < quizQuestions.length && answer === quizQuestions[index].correctAnswer) {
+          return acc + 1;
+        }
+        return acc;
+      }, 0);
+
+      const resultId = `quiz-${Date.now()}`;
+      const newResult = {
+        id: resultId,
+        name: studentName,
+        date: new Date().toISOString(),
+        score,
+        questions: quizQuestions,
+        userAnswers: finalAnswers,
+        questionTimes: finalTimes,
+      };
+
+      try {
+        const history = JSON.parse(sessionStorage.getItem('quizHistory') || '[]');
+        history.push(newResult);
+        sessionStorage.setItem('quizHistory', JSON.stringify(history));
+        sessionStorage.setItem('latestQuizId', resultId);
+        router.push('/score');
+      } catch (error) {
+        console.error("Could not save results to session storage", error);
+        toast({
+            title: "Error",
+            description: "Could not save quiz results. Please try again.",
+            variant: "destructive",
+        })
+      }
     }
   };
 
   const currentQuestion = useMemo(() => quizQuestions[currentQuestionIndex], [quizQuestions, currentQuestionIndex]);
-  const progressValue = useMemo(() => ((currentQuestionIndex + 1) / TOTAL_QUESTIONS) * 100, [currentQuestionIndex]);
+  const progressValue = useMemo(() => ((currentQuestionIndex) / TOTAL_QUESTIONS) * 100, [currentQuestionIndex]);
   
   if (!isClient || quizQuestions.length === 0 || !studentName) {
     return (
