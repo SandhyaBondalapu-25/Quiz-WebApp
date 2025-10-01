@@ -64,6 +64,7 @@ export default function Home() {
                                     <li>All questions are multiple-choice.</li>
                                     <li>You must select an answer for every question to proceed.</li>
                                     <li>Your progress is timed, so answer efficiently!</li>
+                                    <li>You can use number keys (1-4) to select options and Enter for the next question.</li>
                                 </ul>
                             </div>
                             </DialogDescription>
