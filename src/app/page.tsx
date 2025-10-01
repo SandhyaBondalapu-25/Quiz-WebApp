@@ -55,14 +55,16 @@ export default function Home() {
                     <DialogContent>
                         <DialogHeader>
                         <DialogTitle className="flex items-center gap-2"><ShieldAlert />Anti-Cheating Rules</DialogTitle>
-                        <DialogDescription className="pt-4">
-                            <p>To ensure a fair and accurate assessment of your knowledge, please adhere to the following rules:</p>
+                        <DialogDescription asChild>
+                          <div className="pt-4">
+                            <div>To ensure a fair and accurate assessment of your knowledge, please adhere to the following rules:</div>
                             <ul className="list-disc pl-5 mt-2 space-y-2">
                                 <li>Do not switch to other browser tabs or applications.</li>
                                 <li>You will receive one warning. A second tab switch will result in immediate disqualification.</li>
                                 <li>Copying and pasting is disabled.</li>
                             </ul>
-                            <p className="mt-4 font-semibold">Good luck!</p>
+                            <div className="mt-4 font-semibold">Good luck!</div>
+                          </div>
                         </DialogDescription>
                         </DialogHeader>
                     </DialogContent>
