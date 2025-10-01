@@ -6,6 +6,7 @@ export type Question = {
   category: "HTML Basics" | "Forms & Input" | "Semantic Tags" | "Media & Attributes" | "Structure & Document";
   difficulty?: "easy" | "medium" | "hard";
   reasoning?: string;
+  explanation?: string;
 };
 
 export type QuizResult = {
@@ -13,6 +14,7 @@ export type QuizResult = {
   name: string;
   date: string;
   score: number;
+  totalQuestions: number;
   questions: Question[];
   userAnswers: (string | null)[];
   questionTimes: number[];

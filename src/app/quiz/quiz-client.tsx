@@ -13,6 +13,7 @@ import { Logo } from '@/components/logo';
 import { ArrowRight, LoaderCircle, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const TOTAL_QUESTIONS = 30;
 
@@ -38,18 +39,18 @@ export default function QuizClient() {
   const [questionStartTime, setQuestionStartTime] = useState(0);
   const [questionTimes, setQuestionTimes] = useState<number[]>([]);
   const [isDisqualified, setIsDisqualified] = useState(false);
+  const [showWarning, setShowWarning] = useState(false);
+  const tabSwitchCount = useRef(0);
   const quizEndedRef = useRef(false);
   const [studentName, setStudentName] = useState('');
 
   const endQuiz = useCallback(() => {
     if (quizEndedRef.current) return;
     quizEndedRef.current = true;
-
-    // Ensure we have answers for all questions up to the current one
+    
     const finalAnswers = [...userAnswers];
     const finalTimes = [...questionTimes];
     
-    // Add null for current unanswered question if disqualified
     if (finalAnswers.length < quizQuestions.length) {
         while(finalAnswers.length < currentQuestionIndex) {
             finalAnswers.push(null);
@@ -64,7 +65,6 @@ export default function QuizClient() {
         }
     }
 
-
     const score = finalAnswers.reduce((acc, answer, index) => {
       if (index < quizQuestions.length && answer === quizQuestions[index].correctAnswer) {
         return acc + 1;
@@ -78,19 +78,28 @@ export default function QuizClient() {
       name: studentName,
       date: new Date().toISOString(),
       score,
+      totalQuestions: TOTAL_QUESTIONS,
       questions: quizQuestions,
       userAnswers: finalAnswers,
       questionTimes: finalTimes,
     };
 
     try {
+      // Save to session history
       const history = JSON.parse(sessionStorage.getItem('quizHistory') || '[]');
       history.push(newResult);
       sessionStorage.setItem('quizHistory', JSON.stringify(history));
       sessionStorage.setItem('latestQuizId', resultId);
+      
+      // Save to leaderboard in localStorage
+      const leaderboard = JSON.parse(localStorage.getItem('leaderboard') || '[]');
+      leaderboard.push({ name: studentName, score, date: newResult.date, totalQuestions: TOTAL_QUESTIONS });
+      leaderboard.sort((a: { score: number; }, b: { score: number; }) => b.score - a.score);
+      localStorage.setItem('leaderboard', JSON.stringify(leaderboard.slice(0, 10)));
+
       router.push('/score');
     } catch (error) {
-      console.error("Could not save results to session storage", error);
+      console.error("Could not save results", error);
       toast({
           title: "Error",
           description: "Could not save quiz results. Please try again.",
@@ -109,7 +118,8 @@ export default function QuizClient() {
     }
     setIsClient(true);
     const shuffled = shuffleArray([...allQuestions]);
-    setQuizQuestions(shuffled.slice(0, TOTAL_QUESTIONS));
+    const questionsWithExplanations = shuffled.slice(0, TOTAL_QUESTIONS).map(q => ({...q, explanation: q.explanation || 'No explanation available.'}));
+    setQuizQuestions(questionsWithExplanations);
     setQuestionStartTime(Date.now());
     setUserAnswers([]);
     setQuestionTimes([]);
@@ -120,16 +130,36 @@ export default function QuizClient() {
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.hidden && !quizEndedRef.current) {
-        setIsDisqualified(true);
+        tabSwitchCount.current += 1;
+        if(tabSwitchCount.current === 1) {
+            setShowWarning(true);
+        } else if (tabSwitchCount.current > 1) {
+            setIsDisqualified(true);
+        }
+      }
+    };
+    
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('next-btn')?.click();
+      } else if (['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault();
+        const optionIndex = parseInt(e.key) - 1;
+        if (currentQuestion && optionIndex < currentQuestion.options.length) {
+          setSelectedOption(currentQuestion.options[optionIndex]);
+        }
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('keydown', handleKeyDown);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [endQuiz]);
+  }, [endQuiz, currentQuestion]);
 
   const handleNextQuestion = () => {
     if (selectedOption === null) {
@@ -143,7 +173,6 @@ export default function QuizClient() {
 
     const timeTaken = (Date.now() - questionStartTime) / 1000; // in seconds
     setQuestionTimes(prevTimes => [...prevTimes, timeTaken]);
-
     setUserAnswers(prevAnswers => [...prevAnswers, selectedOption]);
     setSelectedOption(null);
 
@@ -151,41 +180,8 @@ export default function QuizClient() {
       setCurrentQuestionIndex(prevIndex => prevIndex + 1);
       setQuestionStartTime(Date.now());
     } else {
-      // This is the last question, prepare to end quiz
-      const finalAnswers = [...userAnswers, selectedOption];
-      const finalTimes = [...questionTimes, timeTaken];
-      const score = finalAnswers.reduce((acc, answer, index) => {
-        if (index < quizQuestions.length && answer === quizQuestions[index].correctAnswer) {
-          return acc + 1;
-        }
-        return acc;
-      }, 0);
-
-      const resultId = `quiz-${Date.now()}`;
-      const newResult = {
-        id: resultId,
-        name: studentName,
-        date: new Date().toISOString(),
-        score,
-        questions: quizQuestions,
-        userAnswers: finalAnswers,
-        questionTimes: finalTimes,
-      };
-
-      try {
-        const history = JSON.parse(sessionStorage.getItem('quizHistory') || '[]');
-        history.push(newResult);
-        sessionStorage.setItem('quizHistory', JSON.stringify(history));
-        sessionStorage.setItem('latestQuizId', resultId);
-        router.push('/score');
-      } catch (error) {
-        console.error("Could not save results to session storage", error);
-        toast({
-            title: "Error",
-            description: "Could not save quiz results. Please try again.",
-            variant: "destructive",
-        })
-      }
+      // This is the last question, end the quiz
+      endQuiz();
     }
   };
 
@@ -203,6 +199,20 @@ export default function QuizClient() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-muted/40" onCopy={(e) => e.preventDefault()}>
+       <AlertDialog open={showWarning} onOpenChange={setShowWarning}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2"><ShieldAlert className="h-6 w-6 text-amber-500" />Tab Switch Warning</AlertDialogTitle>
+            <AlertDialogDescription>
+              If you switch tabs again during the quiz, you will be immediately disqualified.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowWarning(false)}>I Understand</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog open={isDisqualified}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -221,8 +231,29 @@ export default function QuizClient() {
         <CardHeader>
           <div className="flex justify-between items-center mb-4">
             <Logo />
-            <div className="text-right">
-              <p className="text-lg font-bold text-primary">Question {currentQuestionIndex + 1}/{TOTAL_QUESTIONS}</p>
+            <div className="flex items-center gap-4">
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="sm">Rules & Restrictions</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2"><ShieldAlert />Anti-Cheating Rules</DialogTitle>
+                        <DialogDescription className="pt-4">
+                            <p>To ensure a fair and accurate assessment of your knowledge, please adhere to the following rules:</p>
+                            <ul className="list-disc pl-5 mt-2 space-y-2">
+                                <li>Do not switch to other browser tabs or applications.</li>
+                                <li>You will receive one warning. A second tab switch will result in immediate disqualification.</li>
+                                <li>Copying and pasting is disabled.</li>
+                            </ul>
+                            <p className="mt-4 font-semibold">Good luck!</p>
+                        </DialogDescription>
+                        </DialogHeader>
+                    </DialogContent>
+                </Dialog>
+                <div className="text-right">
+                <p className="text-lg font-bold text-primary">Question {currentQuestionIndex + 1}/{TOTAL_QUESTIONS}</p>
+                </div>
             </div>
           </div>
           <Progress value={progressValue} className="w-full" />
@@ -239,7 +270,10 @@ export default function QuizClient() {
               {currentQuestion.options.map((option, index) => (
                 <div key={index} className="flex items-center space-x-3">
                   <RadioGroupItem value={option} id={`option-${index}`} className="h-5 w-5"/>
-                  <Label htmlFor={`option-${index}`} className="text-lg cursor-pointer flex-1">{option}</Label>
+                  <Label htmlFor={`option-${index}`} className="text-lg cursor-pointer flex-1">
+                    <span className="font-mono mr-2 bg-muted text-muted-foreground rounded px-1.5 py-0.5">{index + 1}</span>
+                    {option}
+                    </Label>
                 </div>
               ))}
             </RadioGroup>
@@ -247,6 +281,7 @@ export default function QuizClient() {
         </CardContent>
         <CardFooter>
           <Button
+            id="next-btn"
             onClick={handleNextQuestion}
             className="w-full bg-accent text-accent-foreground hover:bg-accent/90 text-lg py-6"
             disabled={selectedOption === null}

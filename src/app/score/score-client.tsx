@@ -6,7 +6,7 @@ import type { Question, QuizResult } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { CheckCircle, XCircle, RefreshCw, Home, Clock, History, Trophy, Award, BookOpen, Target, User } from 'lucide-react';
+import { CheckCircle, XCircle, RefreshCw, Home, Clock, History, Trophy, Award, BookOpen, Target, User, Trash2, Crown } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, PieChart, Pie, Cell } from 'recharts';
 import { Logo } from '@/components/logo';
 import { cn } from '@/lib/utils';
@@ -19,6 +19,7 @@ export default function ScoreClient() {
   const router = useRouter();
   const [latestResult, setLatestResult] = useState<QuizResult | null>(null);
   const [history, setHistory] = useState<QuizResult[]>([]);
+  const [leaderboard, setLeaderboard] = useState<{name: string, score: number}[]>([]);
   const [isClient, setIsClient] = useState(false);
   const [studentName, setStudentName] = useState('');
 
@@ -28,15 +29,20 @@ export default function ScoreClient() {
       const savedHistory = sessionStorage.getItem('quizHistory');
       const latestQuizId = sessionStorage.getItem('latestQuizId');
       const name = sessionStorage.getItem('studentName');
+      const savedLeaderboard = localStorage.getItem('leaderboard');
       
       if(name) {
         setStudentName(name);
+      }
+      
+      if(savedLeaderboard) {
+        setLeaderboard(JSON.parse(savedLeaderboard));
       }
 
       if (savedHistory && latestQuizId) {
         const parsedHistory: QuizResult[] = JSON.parse(savedHistory);
         const latest = parsedHistory.find(r => r.id === latestQuizId);
-        setHistory(parsedHistory.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10));
+        setHistory(parsedHistory.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
         if (latest) {
           setLatestResult(latest);
         } else {
@@ -50,14 +56,20 @@ export default function ScoreClient() {
       router.replace('/');
     }
   }, [router]);
+  
+  const handleClearHistory = () => {
+      sessionStorage.removeItem('quizHistory');
+      sessionStorage.removeItem('latestQuizId');
+      setHistory([]);
+      setLatestResult(null);
+      router.push('/');
+  }
 
   const scorePercentage = useMemo(() => latestResult ? (latestResult.score / latestResult.questions.length) * 100 : 0, [latestResult]);
   
   const { feedback, badge } = useMemo(() => {
-    if (scorePercentage === 100) return { feedback: "Perfect Score! You're an HTML master!", badge: { name: 'Pro', icon: <Award className="h-5 w-5" /> }};
-    if (scorePercentage >= 80) return { feedback: "Excellent work! You really know your stuff.", badge: { name: 'Pro', icon: <Award className="h-5 w-5" /> }};
-    if (scorePercentage >= 60) return { feedback: "Good job! A little more practice and you'll be an expert.", badge: { name: 'Intermediate', icon: <BookOpen className="h-5 w-5" /> }};
-    if (scorePercentage >= 40) return { feedback: "Not bad, but there's room for improvement. Keep studying!", badge: { name: 'Beginner', icon: <Target className="h-5 w-5" /> }};
+    if (scorePercentage >= 90) return { feedback: "Perfect Score! You're an HTML master!", badge: { name: 'Pro', icon: <Award className="h-5 w-5" /> }};
+    if (scorePercentage >= 70) return { feedback: "Excellent work! You really know your stuff.", badge: { name: 'Intermediate', icon: <BookOpen className="h-5 w-5" /> }};
     return { feedback: "Keep trying! Practice makes perfect.", badge: { name: 'Beginner', icon: <Target className="h-5 w-5" /> }};
   }, [scorePercentage]);
   
@@ -69,9 +81,21 @@ export default function ScoreClient() {
 
   const chartData = useMemo(() => {
     if (!latestResult) return [];
-    return latestResult.questions.map((q, i) => ({
-      name: `Q${i + 1}`,
-      time: latestResult.questionTimes[i] || 0,
+    const categoryScores: {[key: string]: {correct: number, total: number}} = {};
+    latestResult.questions.forEach((q, i) => {
+      if (!categoryScores[q.category]) {
+        categoryScores[q.category] = { correct: 0, total: 0 };
+      }
+      categoryScores[q.category].total++;
+      if (q.correctAnswer === latestResult.userAnswers[i]) {
+        categoryScores[q.category].correct++;
+      }
+    });
+
+    return Object.keys(categoryScores).map((category, index) => ({
+      name: category,
+      value: Math.round((categoryScores[category].correct / categoryScores[category].total) * 100),
+      fill: COLORS[index % COLORS.length],
     }));
   }, [latestResult]);
 
@@ -150,15 +174,15 @@ export default function ScoreClient() {
             <Card className="w-full shadow-lg bg-card/80 backdrop-blur-sm">
                 <CardHeader>
                     <CardTitle className="text-2xl">Performance Analysis</CardTitle>
+                    <CardDescription>Percentage of correct answers by category.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="h-64">
-                        <h3 className="text-xl font-semibold text-center mb-4">Time per Question (seconds)</h3>
                         <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
-                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} />
+                            <BarChart data={chartData} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
+                               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis type="number" domain={[0, 100]} stroke="hsl(var(--foreground))" fontSize={12} />
+                                <YAxis type="category" dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} width={100} />
                                 <Tooltip
                                     contentStyle={{
                                         background: "hsl(var(--background))",
@@ -166,8 +190,9 @@ export default function ScoreClient() {
                                         color: "hsl(var(--foreground))"
                                     }}
                                     cursor={{ fill: 'hsl(var(--accent))', opacity: 0.2 }}
+                                    formatter={(value) => `${value}%`}
                                 />
-                                <Bar dataKey="time" fill="hsl(var(--primary))" name="Time (s)" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="value" name="Correct %" radius={[0, 4, 4, 0]} />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
@@ -196,15 +221,20 @@ export default function ScoreClient() {
                                 </div>
                             </div>
                             </AccordionTrigger>
-                            <AccordionContent className="space-y-2 pl-10">
-                            <p className={cn("p-2 rounded-md text-sm", isCorrect ? "bg-green-900/50" : "bg-red-900/50")}>
-                                Your answer: <span className="font-semibold">{userAnswer || 'Not answered'}</span>
-                            </p>
-                            {!isCorrect && (
-                                <p className="p-2 rounded-md bg-blue-900/50 text-sm">
-                                Correct answer: <span className="font-semibold">{question.correctAnswer}</span>
+                            <AccordionContent className="space-y-3 pl-10">
+                                <p className={cn("p-2 rounded-md text-sm", isCorrect ? "bg-green-900/50" : "bg-red-900/50")}>
+                                    Your answer: <span className="font-semibold">{userAnswer || 'Not answered'}</span>
                                 </p>
-                            )}
+                                {!isCorrect && (
+                                    <>
+                                        <p className="p-2 rounded-md bg-blue-900/50 text-sm">
+                                            Correct answer: <span className="font-semibold">{question.correctAnswer}</span>
+                                        </p>
+                                        <p className="p-2 rounded-md bg-secondary text-sm text-muted-foreground">
+                                            <span className="font-semibold">Explanation: </span>{question.explanation}
+                                        </p>
+                                    </>
+                                )}
                             </AccordionContent>
                         </AccordionItem>
                         );
@@ -213,18 +243,24 @@ export default function ScoreClient() {
                 </CardContent>
             </Card>
         </div>
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-1 space-y-8">
             <Card className="shadow-lg animate-in fade-in-left duration-500 sticky top-8 bg-card/80 backdrop-blur-sm">
                 <CardHeader>
-                    <div className="flex items-center gap-3">
-                        <History className="h-6 w-6 text-primary"/>
-                        <CardTitle className="text-2xl">Quiz History</CardTitle>
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <History className="h-6 w-6 text-primary"/>
+                            <CardTitle className="text-2xl">Quiz History</CardTitle>
+                        </div>
+                        <Button variant="destructive" size="sm" onClick={handleClearHistory} disabled={history.length === 0}>
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Clear
+                        </Button>
                     </div>
-                    <CardDescription>Your last 10 attempts.</CardDescription>
+                    <CardDescription>Your attempts in this session.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {history.length > 0 ? (
-                        <ul className="space-y-4">
+                        <ul className="space-y-4 max-h-96 overflow-y-auto">
                             {history.map((result) => (
                                 <li key={result.id} className={cn(
                                     "flex justify-between items-center p-4 rounded-lg border",
@@ -236,10 +272,7 @@ export default function ScoreClient() {
                                     </div>
                                      <div className="text-right">
                                         <div className="flex items-center gap-2 justify-end">
-                                            <Trophy className={cn(
-                                                "h-5 w-5",
-                                                result.score / result.questions.length > 0.8 ? "text-yellow-500" : "text-muted-foreground"
-                                            )} />
+                                            <User className="h-4 w-4 text-muted-foreground"/>
                                             <span className="font-semibold">{result.name}</span>
                                         </div>
                                         <p className="text-sm text-muted-foreground">{(result.score / result.questions.length * 100).toFixed(0)}%</p>
@@ -249,6 +282,32 @@ export default function ScoreClient() {
                         </ul>
                     ) : (
                         <p className="text-muted-foreground text-center">No history yet. Complete a quiz to see your results here!</p>
+                    )}
+                </CardContent>
+            </Card>
+             <Card className="shadow-lg animate-in fade-in-left duration-500 sticky top-8 bg-card/80 backdrop-blur-sm">
+                <CardHeader>
+                    <div className="flex items-center gap-3">
+                        <Crown className="h-6 w-6 text-yellow-500"/>
+                        <CardTitle className="text-2xl">Leaderboard</CardTitle>
+                    </div>
+                    <CardDescription>Top 10 scores across all sessions.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {leaderboard.length > 0 ? (
+                        <ul className="space-y-3">
+                            {leaderboard.map((entry, index) => (
+                                <li key={index} className="flex justify-between items-center p-3 rounded-lg bg-secondary/50">
+                                    <div className="flex items-center gap-3">
+                                        <span className="font-bold text-lg w-6 text-center">{index + 1}</span>
+                                        <span className="font-semibold">{entry.name}</span>
+                                    </div>
+                                    <Badge variant={index === 0 ? "default" : "secondary"}>{entry.score} / {entry.totalQuestions || TOTAL_QUESTIONS}</Badge>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="text-muted-foreground text-center">The leaderboard is empty. Be the first to set a high score!</p>
                     )}
                 </CardContent>
             </Card>
