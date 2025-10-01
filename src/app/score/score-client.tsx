@@ -99,10 +99,10 @@ export default function ScoreClient() {
   }
 
   return (
-    <main className="min-h-screen bg-muted/40 p-4 sm:p-8">
+    <main className="min-h-screen bg-background/80 p-4 sm:p-8">
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
-            <Card className="w-full shadow-2xl animate-in fade-in zoom-in-95 duration-500">
+            <Card className="w-full shadow-2xl animate-in fade-in zoom-in-95 duration-500 bg-card/80 backdrop-blur-sm">
                 <CardHeader className="text-center items-center space-y-4">
                   <Logo />
                   <CardTitle className="text-4xl font-bold">Quiz Complete, {studentName}!</CardTitle>
@@ -140,7 +140,7 @@ export default function ScoreClient() {
                         </ResponsiveContainer>
                     </div>
                 </CardContent>
-                <CardFooter className="flex flex-col sm:flex-row gap-4 p-6 bg-muted/50 border-t">
+                <CardFooter className="flex flex-col sm:flex-row gap-4 p-6 bg-secondary/50 border-t">
                     <Button size="lg" className="w-full" variant="outline" onClick={() => router.push('/')}>
                       <Home className="mr-2 h-5 w-5"/>
                       Back to Home
@@ -152,7 +152,7 @@ export default function ScoreClient() {
                 </CardFooter>
             </Card>
 
-            <Card className="w-full shadow-lg">
+            <Card className="w-full shadow-lg bg-card/80 backdrop-blur-sm">
                 <CardHeader>
                     <CardTitle className="text-2xl">Performance Analysis</CardTitle>
                 </CardHeader>
@@ -179,7 +179,7 @@ export default function ScoreClient() {
                 </CardContent>
             </Card>
 
-            <Card className="w-full shadow-lg">
+            <Card className="w-full shadow-lg bg-card/80 backdrop-blur-sm">
                 <CardHeader>
                     <CardTitle className="text-2xl">Review Your Answers</CardTitle>
                 </CardHeader>
@@ -202,11 +202,11 @@ export default function ScoreClient() {
                             </div>
                             </AccordionTrigger>
                             <AccordionContent className="space-y-2 pl-10">
-                            <p className={cn("p-2 rounded-md text-sm", isCorrect ? "bg-green-100 dark:bg-green-900/50" : "bg-red-100 dark:bg-red-900/50")}>
+                            <p className={cn("p-2 rounded-md text-sm", isCorrect ? "bg-green-900/50" : "bg-red-900/50")}>
                                 Your answer: <span className="font-semibold">{userAnswer || 'Not answered'}</span>
                             </p>
                             {!isCorrect && (
-                                <p className="p-2 rounded-md bg-blue-100 dark:bg-blue-900/50 text-sm">
+                                <p className="p-2 rounded-md bg-blue-900/50 text-sm">
                                 Correct answer: <span className="font-semibold">{question.correctAnswer}</span>
                                 </p>
                             )}
@@ -219,7 +219,7 @@ export default function ScoreClient() {
             </Card>
         </div>
         <div className="lg:col-span-1">
-            <Card className="shadow-lg animate-in fade-in-left duration-500 sticky top-8">
+            <Card className="shadow-lg animate-in fade-in-left duration-500 sticky top-8 bg-card/80 backdrop-blur-sm">
                 <CardHeader>
                     <div className="flex items-center gap-3">
                         <History className="h-6 w-6 text-primary"/>
