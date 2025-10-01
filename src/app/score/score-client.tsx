@@ -60,27 +60,12 @@ export default function ScoreClient() {
     if (scorePercentage >= 40) return { feedback: "Not bad, but there's room for improvement. Keep studying!", badge: { name: 'Beginner', icon: <Target className="h-5 w-5" /> }};
     return { feedback: "Keep trying! Practice makes perfect.", badge: { name: 'Beginner', icon: <Target className="h-5 w-5" /> }};
   }, [scorePercentage]);
+  
+  const circularChartData = useMemo(() => [
+    { name: 'Score', value: scorePercentage },
+    { name: 'Remaining', value: 100 - scorePercentage },
+  ], [scorePercentage]);
 
-  const categoryScores = useMemo(() => {
-    if (!latestResult) return [];
-    
-    const categories: Record<string, { correct: number, total: number }> = {};
-    
-    latestResult.questions.forEach((q, i) => {
-      if (!categories[q.category]) {
-        categories[q.category] = { correct: 0, total: 0 };
-      }
-      categories[q.category].total++;
-      if (latestResult.userAnswers[i] === q.correctAnswer) {
-        categories[q.category].correct++;
-      }
-    });
-
-    return Object.entries(categories).map(([name, { correct, total }]) => ({
-      name,
-      score: total > 0 ? (correct / total) * 100 : 0
-    }));
-  }, [latestResult]);
 
   const chartData = useMemo(() => {
     if (!latestResult) return [];
@@ -112,32 +97,42 @@ export default function ScoreClient() {
                       <span>{badge.name} Badge Unlocked!</span>
                   </Badge>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                    <div className="flex flex-col items-center justify-center">
-                      <p className="text-muted-foreground text-lg">Your Score</p>
-                      <p className="text-8xl font-bold text-primary [text-shadow:0_0_12px_hsl(var(--primary))]">
-                          {latestResult.score}<span className="text-5xl text-muted-foreground">/{latestResult.questions.length}</span>
-                      </p>
-                      <p className="text-4xl font-semibold mt-2">{scorePercentage.toFixed(0)}%</p>
-                    </div>
-                    <div className="h-64">
-                        <h3 className="text-xl font-semibold text-center mb-4">Score by Category</h3>
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie data={categoryScores} dataKey="score" nameKey="name" cx="50%" cy="50%" outerRadius={60} label>
-                                    {categoryScores.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
-                                </Pie>
-                                <Tooltip
-                                    formatter={(value) => `${(value as number).toFixed(0)}%`}
-                                    contentStyle={{
-                                        background: "hsl(var(--background))",
-                                        border: "1px solid hsl(var(--border))",
-                                        color: "hsl(var(--foreground))"
-                                    }}
-                                />
-                                <Legend />
-                            </PieChart>
-                        </ResponsiveContainer>
+                <CardContent>
+                    <div className="relative mx-auto h-64 w-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={circularChartData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={80}
+                            outerRadius={100}
+                            dataKey="value"
+                            startAngle={90}
+                            endAngle={450}
+                            stroke="none"
+                          >
+                             <Cell
+                                key="score"
+                                fill="hsl(var(--primary))"
+                                style={{ filter: 'drop-shadow(0 0 6px hsl(var(--primary)))' }}
+                              />
+                              <Cell
+                                key="remaining"
+                                fill="hsl(var(--secondary))"
+                              />
+                          </Pie>
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <p className="text-muted-foreground text-lg">Your Score</p>
+                        <p className="text-6xl font-bold text-primary [text-shadow:0_0_12px_hsl(var(--primary))]">
+                          {scorePercentage.toFixed(0)}%
+                        </p>
+                        <p className="text-xl text-muted-foreground mt-1">
+                          {latestResult.score}/{latestResult.questions.length}
+                        </p>
+                      </div>
                     </div>
                 </CardContent>
                 <CardFooter className="flex flex-col sm:flex-row gap-4 p-6 bg-secondary/50 border-t">
