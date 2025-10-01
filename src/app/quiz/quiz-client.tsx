@@ -201,8 +201,10 @@ export default function QuizClient() {
                 }
             }
         } catch (error) {
-            console.error("Face detection failed", error);
-            // Optionally, handle the error, e.g., show a toast
+            console.error("AI face detection failed:", error);
+            // This can happen for various reasons, including model overload (503).
+            // We will log the error but not disrupt the user's quiz experience
+            // as this is a non-critical background task.
         }
     }
   }, [multiPersonWarningCount, toast, endQuiz]);
@@ -237,16 +239,16 @@ export default function QuizClient() {
     };
     
     const handleKeyDown = (e: KeyboardEvent) => {
-        if(isDisqualified) return;
+        if(isDisqualified || !quizQuestions[currentQuestionIndex]) return;
         
         if (e.key === 'Enter') {
             e.preventDefault();
             document.getElementById('next-btn')?.click();
-        } else if (currentQuestion && ['1', '2', '3', '4'].includes(e.key)) {
+        } else if (['1', '2', '3', '4'].includes(e.key)) {
             e.preventDefault();
             const optionIndex = parseInt(e.key) - 1;
-            if (optionIndex < currentQuestion.options.length) {
-                setSelectedOption(currentQuestion.options[optionIndex]);
+            if (optionIndex < quizQuestions[currentQuestionIndex].options.length) {
+                setSelectedOption(quizQuestions[currentQuestionIndex].options[optionIndex]);
             }
         }
     };
@@ -258,7 +260,7 @@ export default function QuizClient() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [endQuiz, currentQuestion, isDisqualified]);
+  }, [endQuiz, isDisqualified, currentQuestionIndex, quizQuestions]);
 
   const handleNextQuestion = () => {
     if (selectedOption === null) {
