@@ -11,13 +11,14 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Logo } from '@/components/logo';
-import { ArrowRight, LoaderCircle, ShieldAlert, Video, VideoOff } from 'lucide-react';
+import { ArrowRight, LoaderCircle, ShieldAlert, Video, VideoOff, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const TOTAL_QUESTIONS = 30;
+const QUIZ_DURATION_SECONDS = 30 * 60; // 30 minutes
 
 // Fisher-Yates shuffle algorithm
 const shuffleArray = (array: any[]) => {
@@ -50,11 +51,18 @@ export default function QuizClient() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const proctoringIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const [multiPersonWarningCount, setMultiPersonWarningCount] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(QUIZ_DURATION_SECONDS);
+  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
 
   const endQuiz = useCallback((disqualificationReason?: string) => {
     if (quizEndedRef.current) return;
     quizEndedRef.current = true;
     
+    // Stop timer
+    if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
+    }
     // Stop proctoring
     if (proctoringIntervalRef.current) {
         clearInterval(proctoringIntervalRef.current);
@@ -167,6 +175,28 @@ export default function QuizClient() {
 
     getCameraPermission();
   }, [router, toast]);
+
+    useEffect(() => {
+    if (isClient && !isDisqualified) {
+      timerIntervalRef.current = setInterval(() => {
+        setTimeLeft(prevTime => {
+          if (prevTime <= 1) {
+            if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+            endQuiz("Time ran out.");
+            return 0;
+          }
+          return prevTime - 1;
+        });
+      }, 1000);
+    }
+
+    return () => {
+      if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isClient, isDisqualified]);
   
   const currentQuestion = useMemo(() => quizQuestions[currentQuestionIndex], [quizQuestions, currentQuestionIndex]);
 
@@ -289,6 +319,11 @@ export default function QuizClient() {
   };
 
   const progressValue = useMemo(() => ((currentQuestionIndex + 1) / TOTAL_QUESTIONS) * 100, [currentQuestionIndex]);
+  const formattedTime = useMemo(() => {
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }, [timeLeft]);
   
   if (!isClient || quizQuestions.length === 0 || !studentName) {
     return (
@@ -367,6 +402,10 @@ export default function QuizClient() {
                         </DialogHeader>
                     </DialogContent>
                 </Dialog>
+                 <div className="flex items-center gap-2 font-mono text-lg font-bold text-destructive tabular-nums">
+                    <Clock className="h-5 w-5" />
+                    <span>{formattedTime}</span>
+                </div>
                 <div className="text-right">
                 <p className="text-lg font-bold text-primary">Question {currentQuestionIndex + 1}/{TOTAL_QUESTIONS}</p>
                 </div>
