@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -216,7 +217,7 @@ export default function ScoreClient() {
                 </CardHeader>
                 <CardContent>
                   <div className="max-w-4xl mx-auto">
-                     <Certificate ref={certificateRef} studentName={studentName} grade={grade} date={latestResult.date} />
+                     <Certificate ref={certificateRef} studentName={studentName} grade={grade} date={latestResult.date} scorePercentage={scorePercentage} />
                   </div>
                 </CardContent>
               </Card>
@@ -339,3 +340,5 @@ export default function ScoreClient() {
     </main>
   );
 }
+
+    
