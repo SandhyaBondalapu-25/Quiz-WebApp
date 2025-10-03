@@ -33,7 +33,7 @@ const detectFacesPrompt = ai.definePrompt({
   name: 'detectFacesPrompt',
   input: {schema: DetectFacesInputSchema},
   output: {schema: DetectFacesOutputSchema},
-  model: 'gemini-1.5-flash',
+  model: 'gemini-1.5-pro',
   prompt: `You are an AI assistant that counts human faces in an image.
 
   Analyze the following image and return the count of human faces you see.
