@@ -40,6 +40,7 @@ const detectFacesPrompt = ai.definePrompt({
   Image: {{media url=imageDataUri}}
 
   Return your answer as a JSON object matching the DetectFacesOutputSchema. Only count clearly visible human faces.`,
+  model: 'googleai/gemini-pro-vision',
 });
 
 const detectFacesFlow = ai.defineFlow(
