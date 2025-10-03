@@ -7,48 +7,18 @@ import { ArrowRight, User, Camera, LoaderCircle } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 
 export default function Home() {
   const [studentName, setStudentName] = useState('');
   const [showQuizForm, setShowQuizForm] = useState(false);
-  const [isRequestingPermission, setIsRequestingPermission] = useState(false);
-  const [showPermissionDeniedDialog, setShowPermissionDeniedDialog] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
-
-  const requestCameraPermission = async () => {
-    setIsRequestingPermission(true);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      // Stop the tracks immediately, we just needed to confirm permission
-      stream.getTracks().forEach(track => track.stop());
-      return true;
-    } catch (error) {
-      console.error('Camera permission denied:', error);
-      setShowPermissionDeniedDialog(true);
-      return false;
-    } finally {
-      setIsRequestingPermission(false);
-    }
-  };
 
   const handleStartQuiz = async (e: React.FormEvent) => {
     e.preventDefault();
     if (studentName.trim()) {
-      const hasPermission = await requestCameraPermission();
-      if (hasPermission) {
-        sessionStorage.setItem('studentName', studentName.trim());
-        router.push('/quiz');
-      }
+      sessionStorage.setItem('studentName', studentName.trim());
+      router.push('/quiz');
     } else {
       toast({
         variant: 'destructive',
@@ -60,20 +30,6 @@ export default function Home() {
 
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-background">
-       <AlertDialog open={showPermissionDeniedDialog} onOpenChange={setShowPermissionDeniedDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Camera Access Denied</AlertDialogTitle>
-            <AlertDialogDescription>
-              Camera access is required for proctoring during the quiz. Please enable camera permissions in your browser settings and try again.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setShowPermissionDeniedDialog(false)}>OK</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       <div className="absolute inset-0 z-0">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(120,119,198,0.3),rgba(255,255,255,0))]"></div>
         <div 
@@ -115,7 +71,6 @@ export default function Home() {
                                     <li>Do not switch to other browser tabs or applications.</li>
                                     <li>You get one warning. A second offense leads to disqualification.</li>
                                     <li>Copying and pasting is disabled during the quiz.</li>
-                                    <li>You are under the surveillance of a camera.</li>
                                 </ul>
                             </div>
                         </div>
@@ -132,18 +87,9 @@ export default function Home() {
                                 required
                                 />
                             </div>
-                            <Button type="submit" size="lg" className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-lg py-7 px-10" disabled={isRequestingPermission}>
-                                {isRequestingPermission ? (
-                                    <>
-                                        <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
-                                        Requesting Permissions...
-                                    </>
-                                ) : (
-                                    <>
-                                        Start Quiz
-                                        <ArrowRight className="ml-2 h-5 w-5" />
-                                    </>
-                                )}
+                            <Button type="submit" size="lg" className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-lg py-7 px-10">
+                                Start Quiz
+                                <ArrowRight className="ml-2 h-5 w-5" />
                             </Button>
                         </form>
                     </div>
